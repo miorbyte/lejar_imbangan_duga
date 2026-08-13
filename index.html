@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistem Catatan Bergu dalam Lejar — Prinsip Perakaunan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@400;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F7F3E6;
+  --paper-dark:#EFE9D6;
+  --rule:#7C9B78;
+  --rule-soft:#CBDBC6;
+  --ink:#1E2A3A;
+  --ink-soft:#4B5A6B;
+  --debit:#2F5D8A;
+  --debit-bg:#E4EDF5;
+  --kredit:#9B3B3B;
+  --kredit-bg:#F5E6E4;
+  --gold:#B8862F;
+  --gold-bg:#FBF1DC;
+  --ok:#3E7D4C;
+  --ok-bg:#E4F0E5;
+  --bad:#A23B3B;
+  --bad-bg:#F6E3E1;
+  --radius:10px;
+  --shadow:0 2px 10px rgba(30,42,58,.08);
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  font-family:'Inter',sans-serif;
+  color:var(--ink);
+  background:
+    repeating-linear-gradient(var(--paper) 0 39px, var(--rule-soft) 39px 40px),
+    var(--paper);
+  min-height:100vh;
+  line-height:1.55;
+}
+h1,h2,h3,h4{font-family:'Roboto Slab',serif; margin:0 0 .4em 0; letter-spacing:-.01em;}
+.mono{font-family:'IBM Plex Mono',monospace;}
+.wrap{max-width:920px;margin:0 auto;padding:0 20px 80px;}
+
+/* HEADER */
+header.top{
+  background:linear-gradient(135deg,var(--ink) 0%,#2B3E56 100%);
+  color:var(--paper);
+  padding:36px 20px 30px;
+  position:relative;
+  overflow:hidden;
+}
+header.top::after{
+  content:"";
+  position:absolute; inset:0;
+  background:repeating-linear-gradient(90deg, transparent 0 78px, rgba(247,243,230,.06) 78px 79px);
+  pointer-events:none;
+}
+header.top .inner{max-width:920px;margin:0 auto;position:relative;}
+.eyebrow{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:.72rem; letter-spacing:.14em; text-transform:uppercase;
+  color:#D9C88A; margin-bottom:10px;
+}
+header.top h1{font-size:1.9rem; color:#fff; max-width:600px;}
+header.top p{color:#C7D2DE; max-width:560px; margin:6px 0 0; font-size:.98rem;}
+
+/* LEDGER TABS */
+nav.tabs{
+  position:sticky; top:0; z-index:20;
+  background:var(--paper);
+  border-bottom:2px solid var(--ink);
+  display:flex; overflow-x:auto;
+}
+nav.tabs .wrap{display:flex; padding:0 20px; gap:2px; max-width:920px; margin:0 auto; width:100%;}
+.tab-btn{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:.78rem; font-weight:500; letter-spacing:.03em;
+  padding:14px 16px 12px;
+  background:transparent; border:none; cursor:pointer;
+  color:var(--ink-soft);
+  border-bottom:3px solid transparent;
+  white-space:nowrap;
+  display:flex; align-items:center; gap:8px;
+}
+.tab-btn .num{
+  display:inline-flex; align-items:center; justify-content:center;
+  width:20px; height:20px; border-radius:50%;
+  background:var(--rule-soft); color:var(--ink); font-size:.68rem; font-weight:600;
+}
+.tab-btn.active{color:var(--ink); border-bottom-color:var(--gold); font-weight:700;}
+.tab-btn.active .num{background:var(--gold); color:#fff;}
+.tab-btn:hover{color:var(--ink);}
+
+section.panel{display:none; padding-top:28px; animation:fade .3s ease;}
+section.panel.active{display:block;}
+@keyframes fade{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);}}
+
+.card{
+  background:#fff;
+  border:1px solid var(--rule-soft);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  padding:22px 24px;
+  margin-bottom:18px;
+}
+.lead{font-size:1.02rem; color:var(--ink-soft); max-width:640px;}
+
+/* KONSEP */
+.eq-box{
+  font-family:'IBM Plex Mono',monospace;
+  background:var(--gold-bg);
+  border:1.5px dashed var(--gold);
+  border-radius:var(--radius);
+  padding:16px 20px;
+  text-align:center;
+  font-size:1.15rem;
+  font-weight:600;
+  color:#6B4F17;
+  margin:16px 0;
+}
+.kategori-grid{
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+  gap:12px; margin:18px 0;
+}
+.kategori-card{
+  border-radius:var(--radius);
+  padding:14px 14px 12px;
+  border:1px solid var(--rule-soft);
+  background:var(--paper-dark);
+}
+.kategori-card .huruf{
+  font-family:'IBM Plex Mono',monospace; font-weight:700; font-size:1.3rem;
+  width:34px; height:34px; border-radius:8px;
+  display:flex; align-items:center; justify-content:center;
+  background:var(--ink); color:var(--paper); margin-bottom:8px;
+}
+.kategori-card h4{font-size:.95rem; margin-bottom:2px;}
+.kategori-card p{font-size:.82rem; color:var(--ink-soft); margin:0;}
+
+table.rules{width:100%; border-collapse:collapse; margin:18px 0; font-size:.92rem;}
+table.rules th{
+  font-family:'IBM Plex Mono',monospace; text-align:left; font-size:.72rem;
+  text-transform:uppercase; letter-spacing:.06em; color:var(--ink-soft);
+  border-bottom:2px solid var(--ink); padding:8px 10px;
+}
+table.rules td{padding:10px 10px; border-bottom:1px solid var(--rule-soft);}
+table.rules tr:last-child td{border-bottom:none;}
+.pill{
+  display:inline-block; font-family:'IBM Plex Mono',monospace; font-weight:600;
+  font-size:.76rem; padding:3px 9px; border-radius:20px;
+}
+.pill.debit{background:var(--debit-bg); color:var(--debit);}
+.pill.kredit{background:var(--kredit-bg); color:var(--kredit);}
+
+.mnemonic-row{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:18px;}
+@media (max-width:600px){.mnemonic-row{grid-template-columns:1fr;}}
+.mnemonic-box{border-radius:var(--radius); padding:16px 18px;}
+.mnemonic-box.dead{background:var(--debit-bg); border:1px solid var(--debit);}
+.mnemonic-box.clic{background:var(--kredit-bg); border:1px solid var(--kredit);}
+.mnemonic-box h4{font-family:'IBM Plex Mono',monospace; letter-spacing:.05em;}
+.mnemonic-box.dead h4{color:var(--debit);}
+.mnemonic-box.clic h4{color:var(--kredit);}
+.mnemonic-box ul{margin:6px 0 0; padding-left:18px; font-size:.9rem;}
+
+/* T ACCOUNT */
+.t-account{
+  border:1.5px solid var(--ink);
+  border-radius:8px;
+  margin:14px 0;
+  background:#fff;
+}
+.t-account .t-title{
+  text-align:center; font-family:'IBM Plex Mono',monospace; font-weight:600;
+  padding:8px; background:var(--ink); color:var(--paper); font-size:.88rem;
+  border-radius:6.5px 6.5px 0 0;
+}
+.t-account .t-body{display:grid; grid-template-columns:1fr 1fr;}
+.t-side{padding:10px 12px; min-height:64px; font-family:'IBM Plex Mono',monospace; font-size:.82rem;}
+.t-side.deb{border-right:1.5px solid var(--ink);}
+.t-side .side-label{
+  font-size:.7rem; text-transform:uppercase; letter-spacing:.08em; font-weight:700;
+  margin-bottom:6px; display:block;
+}
+.t-side.deb .side-label{color:var(--debit);}
+.t-side.kred .side-label{color:var(--kredit);}
+.t-entry{
+  display:flex; justify-content:space-between; gap:8px;
+  padding:3px 0; border-bottom:1px dotted var(--rule-soft);
+  opacity:0; transform:translateY(4px);
+  animation:writeIn .4s ease forwards;
+}
+@keyframes writeIn{to{opacity:1; transform:translateY(0);}}
+
+/* STEPS */
+.langkah-list{counter-reset:lk;}
+.langkah{
+  display:flex; gap:14px; padding:16px 0; border-bottom:1px solid var(--rule-soft);
+  opacity:.35; filter:grayscale(1);
+  transition:opacity .3s ease, filter .3s ease;
+}
+.langkah.shown{opacity:1; filter:none;}
+.langkah:last-child{border-bottom:none;}
+.langkah .lk-num{
+  counter-increment:lk;
+  flex:0 0 auto; width:32px; height:32px; border-radius:50%;
+  background:var(--ink); color:var(--paper);
+  display:flex; align-items:center; justify-content:center;
+  font-family:'IBM Plex Mono',monospace; font-weight:700; font-size:.9rem;
+}
+.langkah .lk-body h4{font-size:.98rem; margin-bottom:4px;}
+.langkah .lk-body p{margin:0; font-size:.9rem; color:var(--ink-soft);}
+.langkah .lk-body .jawapan{
+  margin-top:8px; display:inline-flex; gap:6px; align-items:center;
+  font-family:'IBM Plex Mono',monospace; font-size:.85rem; font-weight:600;
+}
+
+.btn{
+  font-family:'Inter',sans-serif; font-weight:600; font-size:.9rem;
+  padding:11px 20px; border-radius:8px; border:none; cursor:pointer;
+  background:var(--ink); color:var(--paper);
+  transition:transform .12s ease, background .15s ease;
+}
+.btn:hover{background:#2B3E56;}
+.btn:active{transform:scale(.97);}
+.btn.secondary{background:transparent; color:var(--ink); border:1.5px solid var(--ink);}
+.btn.secondary:hover{background:var(--paper-dark);}
+.btn:disabled{opacity:.4; cursor:not-allowed;}
+.btn-row{display:flex; gap:10px; margin-top:16px; flex-wrap:wrap;}
+
+/* LATIHAN */
+.progress-row{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;}
+.progress-track{
+  flex:1; height:8px; background:var(--rule-soft); border-radius:6px; margin:0 14px; overflow:hidden;
+}
+.progress-fill{height:100%; background:var(--gold); width:0%; transition:width .35s ease;}
+.diff-tag{
+  font-family:'IBM Plex Mono',monospace; font-size:.68rem; text-transform:uppercase;
+  letter-spacing:.06em; padding:4px 10px; border-radius:20px; font-weight:700;
+}
+.diff-tag.mudah{background:var(--ok-bg); color:var(--ok);}
+.diff-tag.sederhana{background:var(--gold-bg); color:var(--gold);}
+.skor{font-family:'IBM Plex Mono',monospace; font-size:.8rem; font-weight:600; color:var(--ink-soft);}
+
+.transaksi-box{
+  background:var(--paper-dark); border-left:4px solid var(--ink);
+  border-radius:6px; padding:14px 18px; margin:14px 0; font-size:1rem;
+}
+.pilih-title{font-size:.82rem; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--ink-soft); margin:16px 0 8px;}
+.opt-grid{display:grid; gap:8px;}
+.opt{
+  display:flex; align-items:center; gap:10px;
+  border:1.5px solid var(--rule-soft); border-radius:8px; padding:10px 14px;
+  cursor:pointer; font-size:.92rem; background:#fff;
+}
+.opt:hover{border-color:var(--ink-soft);}
+.opt input{accent-color:var(--ink); width:16px; height:16px;}
+.opt.chosen{border-color:var(--ink); background:var(--paper-dark);}
+.opt.correct{border-color:var(--ok); background:var(--ok-bg);}
+.opt.wrong{border-color:var(--bad); background:var(--bad-bg);}
+
+.feedback{
+  border-radius:8px; padding:14px 16px; margin-top:16px; display:none; font-size:.92rem;
+}
+.feedback.show{display:block;}
+.feedback.ok{background:var(--ok-bg); border:1px solid var(--ok); color:#2C5A36;}
+.feedback.bad{background:var(--bad-bg); border:1px solid var(--bad); color:#7A2C2C;}
+.feedback h4{margin:0 0 6px; font-family:'Inter',sans-serif; font-size:.95rem;}
+.hint-box{
+  display:none; background:var(--gold-bg); border:1px dashed var(--gold);
+  border-radius:8px; padding:12px 14px; margin-top:12px; font-size:.86rem; color:#6B4F17;
+}
+.hint-box.show{display:block;}
+
+.end-screen{text-align:center; padding:30px 10px;}
+.end-screen .skor-besar{font-family:'IBM Plex Mono',monospace; font-size:2.6rem; font-weight:700; color:var(--gold);}
+
+/* QUIZ */
+.quiz-q{margin-bottom:22px; padding-bottom:20px; border-bottom:1px solid var(--rule-soft);}
+.quiz-q:last-child{border:none;}
+.quiz-q .qnum{font-family:'IBM Plex Mono',monospace; font-size:.75rem; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.05em;}
+.quiz-q h4{font-size:.98rem; margin:4px 0 10px;}
+
+footer{max-width:920px; margin:30px auto 0; padding:0 20px; color:var(--ink-soft); font-size:.82rem; text-align:center;}
+
+/* LATIHAN LANJUTAN (stage 1-3) */
+.stage-header{display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; flex-wrap:wrap; gap:10px;}
+.stage-badge{font-family:'IBM Plex Mono',monospace; font-size:.72rem; font-weight:700; letter-spacing:.05em; padding:5px 12px; border-radius:20px; background:var(--ink); color:var(--paper); white-space:nowrap;}
+
+.field{display:flex; flex-direction:column; gap:4px; margin-bottom:12px; border-radius:6px;}
+.field label{font-size:.74rem; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--ink-soft);}
+.field input, .field select{
+  font-family:'Inter',sans-serif; font-size:.92rem; padding:9px 10px;
+  border:1.5px solid var(--rule-soft); border-radius:6px; background:#fff; color:var(--ink);
+}
+.field input:focus, .field select:focus{outline:none; border-color:var(--ink);}
+.field.correct{background:var(--ok-bg);}
+.field.correct input, .field.correct select{border-color:var(--ok);}
+.field.wrong{background:var(--bad-bg);}
+.field.wrong input, .field.wrong select{border-color:var(--bad);}
+
+.entry-cols{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:16px 0;}
+@media (max-width:640px){.entry-cols{grid-template-columns:1fr;}}
+.entry-block{border-radius:8px; padding:14px 16px 2px; border:1.5px solid var(--rule-soft);}
+.entry-block.deb{border-left:4px solid var(--debit);}
+.entry-block.kred{border-left:4px solid var(--kredit);}
+.entry-block h4{font-size:.85rem; text-transform:uppercase; letter-spacing:.04em; margin-bottom:12px;}
+.entry-block.deb h4{color:var(--debit);}
+.entry-block.kred h4{color:var(--kredit);}
+
+.mini-ledger-toggle{font-family:'IBM Plex Mono',monospace; font-size:.78rem; color:var(--ink-soft); cursor:pointer; text-decoration:underline; background:none; border:none; padding:0; margin-top:10px;}
+.mini-ledger-wrap{display:none; margin-top:14px;}
+.mini-ledger-wrap.show{display:block;}
+.mini-t{margin-bottom:12px;}
+
+table.tb-table{width:100%; border-collapse:collapse; margin:16px 0; font-size:.88rem;}
+table.tb-table th{font-family:'IBM Plex Mono',monospace; font-size:.68rem; text-transform:uppercase; letter-spacing:.05em; color:var(--ink-soft); text-align:left; padding:8px 6px; border-bottom:2px solid var(--ink);}
+table.tb-table td{padding:6px 6px; border-bottom:1px solid var(--rule-soft); vertical-align:middle;}
+table.tb-table td .cloud-wrap{display:block;}
+table.tb-table td.num-cell input{width:100%; max-width:130px; font-family:'IBM Plex Mono',monospace; padding:7px 8px; border:1.5px solid var(--rule-soft); border-radius:6px;}
+table.tb-table td.num-cell input:focus{outline:none; border-color:var(--ink);}
+table.tb-table td.correct{background:var(--ok-bg);}
+table.tb-table td.wrong{background:var(--bad-bg);}
+table.tb-table tr.total-row td{font-family:'IBM Plex Mono',monospace; font-weight:700; border-top:2px solid var(--ink); border-bottom:none; padding-top:10px;}
+
+/* LATIHAN LANJUTAN v2 — akaun T bertindan atas ke bawah, satu halaman */
+.t-account .t-title{display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap;}
+.t-title-select{
+  font-family:'IBM Plex Mono',monospace; font-size:.8rem; font-weight:600;
+  padding:5px 8px; border-radius:5px; border:1.5px solid transparent;
+  background:var(--paper); color:var(--ink);
+}
+.t-title-select:focus{outline:none; border-color:var(--gold);}
+.t-row{display:flex; gap:5px; margin-bottom:6px; flex-wrap:wrap; align-items:flex-start;}
+.t-row input, .t-row select{
+  font-family:'IBM Plex Mono',monospace; font-size:.74rem; padding:5px 6px;
+  border:1.5px solid var(--rule-soft); border-radius:5px; background:#fff; color:var(--ink);
+  width:100%; box-sizing:border-box;
+}
+.t-row input:focus, .t-row select:focus{outline:none; border-color:var(--ink);}
+.t-row .w-tarikh{width:56px; flex:0 0 auto;}
+.t-row .w-butir{flex:1 1 100px; min-width:88px;}
+.t-row .w-amaun{width:68px; flex:0 0 auto;}
+
+/* baris kosong (padding) supaya kedua-dua belah Debit/Kredit seragam tingginya */
+.t-row-blank input{border-color:transparent; background:transparent; cursor:default;}
+
+/* baris Baki h/b dan Baki b/b */
+.t-row-baki input{font-style:italic;}
+.t-row-baki input.butir{color:var(--gold);}
+
+/* baris Jumlah — digaris atas & bawah untuk tanda jumlah akhir */
+.t-row-jumlah{border-top:1.5px solid var(--ink); border-bottom:1.5px solid var(--ink); padding-top:6px; padding-bottom:6px; margin-top:2px; margin-bottom:2px;}
+.t-row-jumlah input.amaun{font-weight:700;}
+.jumlah-label{
+  display:flex; align-items:center; justify-content:center;
+  font-weight:700; font-size:.74rem; letter-spacing:.03em;
+}
+
+/* placeholder sebelum akaun dipilih */
+.t-side-empty{font-family:'Inter',sans-serif; font-size:.76rem; color:var(--ink-soft); font-style:italic; padding:6px 0;}
+
+/* notis "Salah" gaya awan terapung — tidak menolak susunan baris di bawahnya */
+.cloud-wrap{position:relative;}
+.cloud-note{
+  position:absolute;
+  bottom:100%; left:50%;
+  transform:translateX(-50%);
+  margin-bottom:5px;
+  background:var(--bad); color:#fff;
+  font-family:'IBM Plex Mono',monospace; font-size:.64rem; font-weight:700;
+  padding:3px 9px; border-radius:6px;
+  white-space:nowrap;
+  z-index:30;
+  box-shadow:0 3px 8px rgba(30,42,58,.25);
+  pointer-events:none;
+  animation:cloudPop .15s ease;
+}
+.cloud-note::after{
+  content:"";
+  position:absolute; top:100%; left:50%;
+  transform:translateX(-50%);
+  border:5px solid transparent; border-top-color:var(--bad);
+}
+@keyframes cloudPop{from{opacity:0; transform:translateX(-50%) translateY(3px);} to{opacity:1; transform:translateX(-50%) translateY(0);}}
+
+#lat2-txn-list li{margin-bottom:6px;}
+
+/* tajuk Imbangan Duga — ditaip sendiri oleh pelajar, bukan label statik */
+.tb-heading{text-align:center; margin-bottom:18px;}
+.tb-heading-wrap{display:block; margin:0 auto 8px; max-width:520px;}
+.tb-heading-input{
+  width:100%; box-sizing:border-box; text-align:center;
+  font-family:'Roboto Slab',serif; font-weight:700; font-size:1.05rem;
+  text-transform:uppercase; letter-spacing:.02em;
+  border:1.5px dashed var(--rule-soft); border-radius:6px; padding:10px 12px;
+  background:var(--paper-dark); color:var(--ink);
+}
+.tb-heading-input-sub{
+  font-weight:500; font-size:.86rem; text-transform:none; font-family:'IBM Plex Mono',monospace;
+}
+.tb-heading-input:focus{outline:none; border-color:var(--gold); background:#fff;}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="inner">
+    <div class="eyebrow">Prinsip Perakaunan &middot; Modul Latihan</div>
+    <h1>Sistem Catatan Bergu dalam Lejar</h1>
+    <p>Modul ini dibina langkah demi langkah untuk membantu anda faham dan mahir mencatat transaksi ke dalam Akaun T menggunakan sistem catatan bergu. Sesuai untuk pelajar tahap lemah dan sederhana — ambil masa anda di setiap langkah.</p>
+  </div>
+</header>
+
+<nav class="tabs">
+  <div class="wrap">
+    <button class="tab-btn active" data-panel="p1"><span class="num">1</span> Konsep Asas</button>
+    <button class="tab-btn" data-panel="p2"><span class="num">2</span> Langkah Demi Langkah</button>
+    <button class="tab-btn" data-panel="p3"><span class="num">3</span> Latihan Interaktif</button>
+    <button class="tab-btn" data-panel="p4"><span class="num">4</span> Kuiz Pengukuhan</button>
+    <button class="tab-btn" data-panel="p5"><span class="num">5</span> Latihan Lanjutan</button>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<!-- PANEL 1: KONSEP -->
+<section class="panel active" id="p1">
+  <div class="card">
+    <h2>Apa itu Sistem Catatan Bergu?</h2>
+    <p class="lead">Setiap transaksi perniagaan memberi <strong>DUA kesan</strong> — satu akaun menerima nilai, satu akaun lagi memberi nilai. Sebab itu setiap transaksi perlu dicatat di <strong>DUA akaun berbeza</strong>: satu di sebelah Debit, satu di sebelah Kredit.</p>
+    <div class="eq-box">ASET &nbsp;=&nbsp; LIABILITI &nbsp;+&nbsp; EKUITI</div>
+    <p class="lead" style="font-size:.9rem;">Persamaan ini <strong>mesti seimbang</strong> selepas setiap transaksi. Sistem catatan bergu memastikan ia sentiasa seimbang.</p>
+  </div>
+
+  <div class="card">
+    <h3>5 Kategori Akaun</h3>
+    <p class="lead" style="font-size:.9rem;">Setiap akaun dalam perniagaan tergolong dalam salah satu kategori ini. Kenal pasti kategori dahulu sebelum tentukan Debit atau Kredit.</p>
+    <div class="kategori-grid">
+      <div class="kategori-card"><div class="huruf">A</div><h4>Aset</h4><p>Contoh: Tunai, Bank, Perabot, Kenderaan</p></div>
+      <div class="kategori-card"><div class="huruf">L</div><h4>Liabiliti</h4><p>Contoh: Akaun Belum Bayar, Pinjaman Bank</p></div>
+      <div class="kategori-card"><div class="huruf">E</div><h4>Ekuiti / Modal</h4><p>Contoh: Modal Pemilik, Ambilan</p></div>
+      <div class="kategori-card"><div class="huruf">H</div><h4>Hasil</h4><p>Contoh: Jualan, Komisen Diterima</p></div>
+      <div class="kategori-card"><div class="huruf">B</div><h4>Belanja</h4><p>Contoh: Sewa, Gaji, Utiliti, Belian</p></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Peraturan Debit &amp; Kredit</h3>
+    <table class="rules">
+      <thead><tr><th>Kategori Akaun</th><th>Bila Bertambah</th><th>Bila Berkurang</th></tr></thead>
+      <tbody>
+        <tr><td>Aset</td><td><span class="pill debit">DEBIT</span></td><td><span class="pill kredit">KREDIT</span></td></tr>
+        <tr><td>Belanja</td><td><span class="pill debit">DEBIT</span></td><td><span class="pill kredit">KREDIT</span></td></tr>
+        <tr><td>Ambilan</td><td><span class="pill debit">DEBIT</span></td><td><span class="pill kredit">KREDIT</span></td></tr>
+        <tr><td>Liabiliti</td><td><span class="pill kredit">KREDIT</span></td><td><span class="pill debit">DEBIT</span></td></tr>
+        <tr><td>Ekuiti / Modal</td><td><span class="pill kredit">KREDIT</span></td><td><span class="pill debit">DEBIT</span></td></tr>
+        <tr><td>Hasil</td><td><span class="pill kredit">KREDIT</span></td><td><span class="pill debit">DEBIT</span></td></tr>
+      </tbody>
+    </table>
+
+    <div class="mnemonic-row">
+      <div class="mnemonic-box dead">
+        <h4>DEBIT bertambah — "DEAD"</h4>
+        <ul><li><strong>D</strong>rawings (Ambilan)</li><li><strong>E</strong>xpenses (Belanja)</li><li><strong>A</strong>ssets (Aset)</li><li>(<strong>D</strong>ulang balik ke Debit)</li></ul>
+      </div>
+      <div class="mnemonic-box clic">
+        <h4>KREDIT bertambah — "CLIC"</h4>
+        <ul><li><strong>C</strong>apital (Modal)</li><li><strong>L</strong>iabilities (Liabiliti)</li><li><strong>I</strong>ncome (Hasil)</li><li><strong>C</strong>redit balik ke Kredit</li></ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Format Akaun T</h3>
+    <p class="lead" style="font-size:.9rem;">Setiap akaun dalam lejar dilukis dalam bentuk huruf "T". Sebelah kiri untuk Debit, sebelah kanan untuk Kredit.</p>
+    <div class="t-account" style="max-width:420px;">
+      <div class="t-title">NAMA AKAUN</div>
+      <div class="t-body">
+        <div class="t-side deb"><span class="side-label">Debit</span>Tarikh &nbsp;Butiran &nbsp;&nbsp;RM</div>
+        <div class="t-side kred"><span class="side-label">Kredit</span>Tarikh &nbsp;Butiran &nbsp;&nbsp;RM</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="btn-row"><button class="btn" onclick="gotoPanel('p2')">Seterusnya: Langkah Demi Langkah →</button></div>
+</section>
+
+<!-- PANEL 2: LANGKAH DEMI LANGKAH -->
+<section class="panel" id="p2">
+  <div class="card">
+    <h2>Contoh Diselesaikan — 5 Langkah</h2>
+    <p class="lead">Ikuti 5 langkah ini setiap kali anda mencatat transaksi. Tekan butang "Tunjuk Langkah Seterusnya" untuk lihat satu langkah pada satu masa.</p>
+    <div class="transaksi-box"><strong>Transaksi:</strong> Pada 1 Mac, Encik Rahman memulakan perniagaan dengan wang tunai RM10,000.</div>
+
+    <div class="langkah-list" id="worked-steps">
+      <div class="langkah shown" data-step="1">
+        <div class="lk-num">1</div>
+        <div class="lk-body">
+          <h4>Kenal pasti 2 akaun yang terlibat</h4>
+          <p>Baca transaksi dan cari akaun mana yang <em>menerima</em> dan akaun mana yang <em>memberi</em>.</p>
+          <div class="jawapan">→ Akaun Tunai &nbsp;dan&nbsp; Akaun Modal</div>
+        </div>
+      </div>
+      <div class="langkah" data-step="2">
+        <div class="lk-num">2</div>
+        <div class="lk-body">
+          <h4>Kelaskan setiap akaun</h4>
+          <p>Tentukan kategori bagi setiap akaun — Aset, Liabiliti, Ekuiti, Hasil atau Belanja.</p>
+          <div class="jawapan">→ Tunai = <strong>Aset</strong> &nbsp;|&nbsp; Modal = <strong>Ekuiti</strong></div>
+        </div>
+      </div>
+      <div class="langkah" data-step="3">
+        <div class="lk-num">3</div>
+        <div class="lk-body">
+          <h4>Tentukan kesan transaksi</h4>
+          <p>Adakah akaun itu bertambah atau berkurang akibat transaksi ini?</p>
+          <div class="jawapan">→ Tunai <strong>bertambah</strong> &nbsp;|&nbsp; Modal <strong>bertambah</strong></div>
+        </div>
+      </div>
+      <div class="langkah" data-step="4">
+        <div class="lk-num">4</div>
+        <div class="lk-body">
+          <h4>Gunakan peraturan Debit / Kredit</h4>
+          <p>Rujuk jadual peraturan di Bahagian 1 (DEAD / CLIC) untuk tentukan sebelah mana.</p>
+          <div class="jawapan">→ Tunai (Aset naik) = <span class="pill debit">DEBIT</span> &nbsp; Modal (Ekuiti naik) = <span class="pill kredit">KREDIT</span></div>
+        </div>
+      </div>
+      <div class="langkah" data-step="5">
+        <div class="lk-num">5</div>
+        <div class="lk-body">
+          <h4>Catat dalam Akaun T</h4>
+          <p>Nyatakan akaun lawan (akaun sebelah satu lagi) dalam ruangan butiran.</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="worked-taccounts" style="display:none; margin-top:10px;">
+      <div class="t-account">
+        <div class="t-title">TUNAI</div>
+        <div class="t-body">
+          <div class="t-side deb"><span class="side-label">Debit</span><div class="t-entry">1 Mac &nbsp;Modal &nbsp;&nbsp;10,000</div></div>
+          <div class="t-side kred"><span class="side-label">Kredit</span></div>
+        </div>
+      </div>
+      <div class="t-account">
+        <div class="t-title">MODAL</div>
+        <div class="t-body">
+          <div class="t-side deb"><span class="side-label">Debit</span></div>
+          <div class="t-side kred"><span class="side-label">Kredit</span><div class="t-entry">1 Mac &nbsp;Tunai &nbsp;&nbsp;10,000</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn" id="btn-next-step">Tunjuk Langkah Seterusnya →</button>
+      <button class="btn secondary" id="btn-reset-steps">Mula Semula</button>
+    </div>
+  </div>
+  <div class="btn-row"><button class="btn" onclick="gotoPanel('p3')">Seterusnya: Latihan Interaktif →</button></div>
+</section>
+
+<!-- PANEL 3: LATIHAN INTERAKTIF -->
+<section class="panel" id="p3">
+  <div class="card">
+    <div class="progress-row">
+      <span class="diff-tag mudah" id="latihan-diff">MUDAH</span>
+      <div class="progress-track"><div class="progress-fill" id="latihan-progress"></div></div>
+      <span class="skor" id="latihan-skor">Skor: 0/0</span>
+    </div>
+
+    <div id="latihan-content"></div>
+    <div id="latihan-end" class="end-screen" style="display:none;"></div>
+  </div>
+</section>
+
+<!-- PANEL 4: KUIZ -->
+<section class="panel" id="p4">
+  <div class="card">
+    <h2>Kuiz Pengukuhan</h2>
+    <p class="lead">8 soalan pantas untuk menguji kefahaman anda tentang peraturan Debit dan Kredit. Pilih jawapan dan tekan "Semak Kuiz" di bawah.</p>
+    <div id="quiz-content"></div>
+    <div class="btn-row"><button class="btn" id="btn-check-quiz">Semak Kuiz</button><button class="btn secondary" id="btn-retry-quiz" style="display:none;">Cuba Lagi</button></div>
+    <div class="feedback" id="quiz-result"></div>
+  </div>
+</section>
+
+<!-- PANEL 5: LATIHAN LANJUTAN -->
+<section class="panel" id="p5">
+  <div class="card">
+    <h2>Latihan Lanjutan: Transaksi Sebulan</h2>
+    <p class="lead">Ikuti transaksi perniagaan Encik Zaki sepanjang bulan April. Catat terus setiap transaksi ke dalam Akaun T yang berkaitan di bawah — isi <strong>nama akaun</strong> (atau pilih dari senarai), <strong>tarikh</strong>, <strong>butir</strong> dan <strong>amaun</strong>. Lengkapkan juga Imbangan Duga di penghujung halaman. Semakan berlaku automatik: jika salah, notis <strong>"Salah"</strong> akan terpapar di sebelah kotak berkenaan; jika betul, tiada apa-apa dipaparkan.</p>
+    <div class="stage-header">
+      <span class="stage-badge">SEMUA TRANSAKSI &amp; AKAUN T DALAM SATU HALAMAN</span>
+      <span class="skor" id="lat2-skor">Skor: 0/0</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Senarai Transaksi — April</h3>
+    <ol id="lat2-txn-list" class="lead" style="font-size:.92rem; padding-left:20px; margin:0;"></ol>
+  </div>
+
+  <div id="lat2-accounts"></div>
+
+  <div class="card">
+    <div class="tb-heading">
+      <span class="cloud-wrap tb-heading-wrap">
+        <input type="text" id="tb-nama-syarikat" class="tb-heading-input" placeholder="Taip nama perniagaan (Contoh: PERNIAGAAN ZAKI)">
+      </span>
+      <span class="cloud-wrap tb-heading-wrap">
+        <input type="text" id="tb-tarikh" class="tb-heading-input tb-heading-input-sub" placeholder="Taip tajuk (Contoh: Imbangan Duga pada 30 April 2026)">
+      </span>
+    </div>
+    <div id="lat2-tb-table"></div>
+  </div>
+</section>
+
+</main>
+
+<footer>Modul Latihan Prinsip Perakaunan — Sistem Catatan Bergu dalam Lejar</footer>
+
+<script>
+/* ---------- TAB NAV ---------- */
+document.querySelectorAll('.tab-btn').forEach(function(btn){
+  btn.addEventListener('click', function(){ gotoPanel(btn.getAttribute('data-panel')); });
+});
+function gotoPanel(id){
+  document.querySelectorAll('.panel').forEach(function(p){ p.classList.remove('active'); });
+  document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.remove('active'); });
+  document.getElementById(id).classList.add('active');
+  document.querySelector('.tab-btn[data-panel="'+id+'"]').classList.add('active');
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+/* ---------- WORKED EXAMPLE STEPS ---------- */
+var currentStep = 1;
+var totalSteps = 5;
+var nextStepBtn = document.getElementById('btn-next-step');
+var resetStepBtn = document.getElementById('btn-reset-steps');
+var taccountsBox = document.getElementById('worked-taccounts');
+
+nextStepBtn.addEventListener('click', function(){
+  if(currentStep >= totalSteps){ return; }
+  currentStep++;
+  var el = document.querySelector('.langkah[data-step="'+currentStep+'"]');
+  if(el){ el.classList.add('shown'); }
+  if(currentStep === totalSteps){
+    taccountsBox.style.display = 'block';
+    nextStepBtn.textContent = 'Selesai — Semua Langkah Ditunjuk';
+    nextStepBtn.disabled = true;
+  }
+});
+resetStepBtn.addEventListener('click', function(){
+  currentStep = 1;
+  document.querySelectorAll('.langkah').forEach(function(el){
+    el.classList.toggle('shown', el.getAttribute('data-step') === '1');
+  });
+  taccountsBox.style.display = 'none';
+  nextStepBtn.disabled = false;
+  nextStepBtn.textContent = 'Tunjuk Langkah Seterusnya →';
+});
+
+/* ---------- LATIHAN INTERAKTIF DATA ---------- */
+var soalanLatihan = [
+  {
+    diff: 'MUDAH',
+    transaksi: 'Encik Rahman memulakan perniagaan dengan wang tunai RM10,000.',
+    debitOpsi: ['Tunai (Aset)', 'Modal (Ekuiti)', 'Belian (Belanja)'],
+    debitJawapan: 'Tunai (Aset)',
+    kreditOpsi: ['Modal (Ekuiti)', 'Tunai (Aset)', 'Jualan (Hasil)'],
+    kreditJawapan: 'Modal (Ekuiti)',
+    penjelasan: 'Tunai (Aset) bertambah kerana perniagaan menerima wang → DEBIT. Modal (Ekuiti) bertambah kerana pemilik melabur lebih → KREDIT.',
+    hint: 'Akaun yang menerima wang adalah Aset. Akaun pemilik selalunya Modal.'
+  },
+  {
+    diff: 'MUDAH',
+    transaksi: 'Perniagaan membeli perabot pejabat RM2,000 secara TUNAI.',
+    debitOpsi: ['Perabot (Aset)', 'Tunai (Aset)', 'Belanja Sewa (Belanja)'],
+    debitJawapan: 'Perabot (Aset)',
+    kreditOpsi: ['Tunai (Aset)', 'Perabot (Aset)', 'Modal (Ekuiti)'],
+    kreditJawapan: 'Tunai (Aset)',
+    penjelasan: 'Perabot (Aset) bertambah kerana perniagaan menerima perabot → DEBIT. Tunai (Aset) berkurang kerana wang dibayar → KREDIT.',
+    hint: 'Dua-dua akaun adalah Aset. Fikir: akaun mana bertambah, akaun mana berkurang?'
+  },
+  {
+    diff: 'SEDERHANA',
+    transaksi: 'Perniagaan membeli barang niaga RM1,500 secara KREDIT daripada Pembekal Ali.',
+    debitOpsi: ['Belian (Belanja)', 'Akaun Belum Bayar - Ali (Liabiliti)', 'Tunai (Aset)'],
+    debitJawapan: 'Belian (Belanja)',
+    kreditOpsi: ['Akaun Belum Bayar - Ali (Liabiliti)', 'Belian (Belanja)', 'Tunai (Aset)'],
+    kreditJawapan: 'Akaun Belum Bayar - Ali (Liabiliti)',
+    penjelasan: 'Belian (Belanja) bertambah kerana perniagaan menerima barang → DEBIT. Akaun Belum Bayar - Ali (Liabiliti) bertambah kerana perniagaan berhutang → KREDIT. Ini "kredit" bermaksud beli secara hutang, bukan sisi Kredit akaun — jangan keliru.',
+    hint: 'Kata kunci "secara kredit" bermaksud tiada tunai dibayar sekarang — perniagaan berhutang kepada pembekal.'
+  },
+  {
+    diff: 'SEDERHANA',
+    transaksi: 'Perniagaan menjual barang niaga RM600 secara KREDIT kepada Pelanggan Mei Ling.',
+    debitOpsi: ['Akaun Belum Terima - Mei Ling (Aset)', 'Jualan (Hasil)', 'Tunai (Aset)'],
+    debitJawapan: 'Akaun Belum Terima - Mei Ling (Aset)',
+    kreditOpsi: ['Jualan (Hasil)', 'Akaun Belum Terima - Mei Ling (Aset)', 'Belian (Belanja)'],
+    kreditJawapan: 'Jualan (Hasil)',
+    penjelasan: 'Akaun Belum Terima - Mei Ling (Aset) bertambah kerana pelanggan berhutang kepada kita → DEBIT. Jualan (Hasil) bertambah kerana perniagaan menjana pendapatan → KREDIT.',
+    hint: 'Pelanggan berhutang kepada kita — ini adalah Aset (bakal terima wang), bukan Liabiliti.'
+  },
+  {
+    diff: 'SEDERHANA',
+    transaksi: 'Perniagaan menerima RM600 daripada Mei Ling untuk menjelaskan hutangnya.',
+    debitOpsi: ['Tunai (Aset)', 'Akaun Belum Terima - Mei Ling (Aset)', 'Jualan (Hasil)'],
+    debitJawapan: 'Tunai (Aset)',
+    kreditOpsi: ['Akaun Belum Terima - Mei Ling (Aset)', 'Tunai (Aset)', 'Modal (Ekuiti)'],
+    kreditJawapan: 'Akaun Belum Terima - Mei Ling (Aset)',
+    penjelasan: 'Tunai (Aset) bertambah kerana perniagaan menerima wang → DEBIT. Akaun Belum Terima - Mei Ling (Aset) berkurang kerana hutangnya telah dijelaskan → KREDIT.',
+    hint: 'Dua-dua akaun Aset. Wang masuk = bertambah. Hutang pelanggan berkurang kerana sudah dibayar.'
+  },
+  {
+    diff: 'SEDERHANA',
+    transaksi: 'Perniagaan membayar sewa kedai RM500 secara tunai.',
+    debitOpsi: ['Belanja Sewa (Belanja)', 'Tunai (Aset)', 'Modal (Ekuiti)'],
+    debitJawapan: 'Belanja Sewa (Belanja)',
+    kreditOpsi: ['Tunai (Aset)', 'Belanja Sewa (Belanja)', 'Akaun Belum Bayar (Liabiliti)'],
+    kreditJawapan: 'Tunai (Aset)',
+    penjelasan: 'Belanja Sewa (Belanja) bertambah kerana perniagaan menanggung kos → DEBIT (ikut DEAD). Tunai (Aset) berkurang kerana wang dibayar keluar → KREDIT.',
+    hint: 'Belanja yang bertambah selalu di sebelah Debit — ingat mnemonik DEAD.'
+  }
+];
+
+var latihanIndex = 0;
+var latihanSkorBetul = 0;
+var latihanDijawab = 0;
+var pilihanDebit = null;
+var pilihanKredit = null;
+
+function renderLatihan(){
+  var s = soalanLatihan[latihanIndex];
+  var content = document.getElementById('latihan-content');
+  var diffTag = document.getElementById('latihan-diff');
+  diffTag.textContent = s.diff;
+  diffTag.className = 'diff-tag ' + (s.diff === 'MUDAH' ? 'mudah' : 'sederhana');
+  document.getElementById('latihan-progress').style.width = Math.round((latihanIndex/soalanLatihan.length)*100) + '%';
+  document.getElementById('latihan-skor').textContent = 'Skor: ' + latihanSkorBetul + '/' + latihanDijawab;
+
+  pilihanDebit = null;
+  pilihanKredit = null;
+
+  var html = '';
+  html += '<div class="transaksi-box"><strong>Soalan ' + (latihanIndex+1) + ' / ' + soalanLatihan.length + ':</strong> ' + s.transaksi + '</div>';
+  html += '<div class="pilih-title">Akaun manakah perlu DIDEBIT?</div><div class="opt-grid" id="grp-debit"></div>';
+  html += '<div class="pilih-title">Akaun manakah perlu DIKREDIT?</div><div class="opt-grid" id="grp-kredit"></div>';
+  html += '<div class="btn-row"><button class="btn" id="btn-semak">Semak Jawapan</button><button class="btn secondary" id="btn-hint">Beri Petunjuk</button></div>';
+  html += '<div class="hint-box" id="hint-box"></div>';
+  html += '<div class="feedback" id="latihan-feedback"></div>';
+  content.innerHTML = html;
+
+  var grpDebit = document.getElementById('grp-debit');
+  s.debitOpsi.forEach(function(opsi){
+    var d = document.createElement('div');
+    d.className = 'opt';
+    d.innerHTML = '<input type="radio" name="opt-debit"> <span>' + opsi + '</span>';
+    d.addEventListener('click', function(){
+      grpDebit.querySelectorAll('.opt').forEach(function(o){ o.classList.remove('chosen'); o.querySelector('input').checked = false; });
+      d.classList.add('chosen');
+      d.querySelector('input').checked = true;
+      pilihanDebit = opsi;
+    });
+    grpDebit.appendChild(d);
+  });
+
+  var grpKredit = document.getElementById('grp-kredit');
+  s.kreditOpsi.forEach(function(opsi){
+    var d = document.createElement('div');
+    d.className = 'opt';
+    d.innerHTML = '<input type="radio" name="opt-kredit"> <span>' + opsi + '</span>';
+    d.addEventListener('click', function(){
+      grpKredit.querySelectorAll('.opt').forEach(function(o){ o.classList.remove('chosen'); o.querySelector('input').checked = false; });
+      d.classList.add('chosen');
+      d.querySelector('input').checked = true;
+      pilihanKredit = opsi;
+    });
+    grpKredit.appendChild(d);
+  });
+
+  document.getElementById('btn-hint').addEventListener('click', function(){
+    var hb = document.getElementById('hint-box');
+    hb.textContent = 'Petunjuk: ' + s.hint;
+    hb.classList.add('show');
+  });
+
+  document.getElementById('btn-semak').addEventListener('click', function(){
+    semakLatihan(s);
+  });
+}
+
+function semakLatihan(s){
+  if(!pilihanDebit || !pilihanKredit){
+    var fb = document.getElementById('latihan-feedback');
+    fb.className = 'feedback bad show';
+    fb.innerHTML = '<h4>Sila lengkapkan jawapan</h4><p>Pilih SATU akaun untuk Debit dan SATU akaun untuk Kredit sebelum menyemak.</p>';
+    return;
+  }
+  var betul = (pilihanDebit === s.debitJawapan && pilihanKredit === s.kreditJawapan);
+  latihanDijawab++;
+  if(betul){ latihanSkorBetul++; }
+  document.getElementById('latihan-skor').textContent = 'Skor: ' + latihanSkorBetul + '/' + latihanDijawab;
+
+  document.querySelectorAll('#grp-debit .opt').forEach(function(o){
+    var txt = o.querySelector('span').textContent;
+    if(txt === s.debitJawapan){ o.classList.add('correct'); }
+    else if(o.classList.contains('chosen')){ o.classList.add('wrong'); }
+  });
+  document.querySelectorAll('#grp-kredit .opt').forEach(function(o){
+    var txt = o.querySelector('span').textContent;
+    if(txt === s.kreditJawapan){ o.classList.add('correct'); }
+    else if(o.classList.contains('chosen')){ o.classList.add('wrong'); }
+  });
+
+  document.getElementById('btn-semak').disabled = true;
+
+  var fb = document.getElementById('latihan-feedback');
+  fb.className = 'feedback ' + (betul ? 'ok' : 'bad') + ' show';
+  fb.innerHTML = '<h4>' + (betul ? 'Betul! Syabas.' : 'Belum tepat — tak mengapa, ini caranya:') + '</h4><p>' + s.penjelasan + '</p>';
+
+  var btnRow = document.querySelector('#latihan-content .btn-row');
+  var nextBtn = document.createElement('button');
+  nextBtn.className = 'btn';
+  nextBtn.textContent = (latihanIndex < soalanLatihan.length - 1) ? 'Soalan Seterusnya →' : 'Lihat Keputusan';
+  nextBtn.addEventListener('click', function(){
+    latihanIndex++;
+    if(latihanIndex < soalanLatihan.length){
+      renderLatihan();
+    } else {
+      tamatLatihan();
+    }
+  });
+  btnRow.appendChild(nextBtn);
+}
+
+function tamatLatihan(){
+  document.getElementById('latihan-content').style.display = 'none';
+  document.getElementById('latihan-progress').style.width = '100%';
+  var end = document.getElementById('latihan-end');
+  end.style.display = 'block';
+  var peratus = Math.round((latihanSkorBetul/soalanLatihan.length)*100);
+  var mesej = 'Teruskan berlatih — anda semakin faham!';
+  if(peratus >= 80){ mesej = 'Cemerlang! Anda sudah menguasai asas catatan bergu.'; }
+  else if(peratus >= 50){ mesej = 'Bagus! Semak semula bahagian Konsep Asas untuk mengukuhkan lagi.'; }
+  end.innerHTML = '<div class="skor-besar">' + latihanSkorBetul + ' / ' + soalanLatihan.length + '</div><p class="lead" style="margin:8px auto 18px;">' + mesej + '</p><div class="btn-row" style="justify-content:center;"><button class="btn" id="btn-ulang-latihan">Cuba Lagi</button><button class="btn secondary" onclick="gotoPanel(\'p4\')">Pergi ke Kuiz →</button></div>';
+  document.getElementById('btn-ulang-latihan').addEventListener('click', function(){
+    latihanIndex = 0; latihanSkorBetul = 0; latihanDijawab = 0;
+    document.getElementById('latihan-content').style.display = 'block';
+    end.style.display = 'none';
+    renderLatihan();
+  });
+}
+renderLatihan();
+
+/* ---------- KUIZ PENGUKUHAN ---------- */
+var soalanKuiz = [
+  { soalan: 'Tunai bertambah dicatat di sebelah...', opsi: ['Debit', 'Kredit'], jawapan: 'Debit' },
+  { soalan: 'Modal bertambah dicatat di sebelah...', opsi: ['Debit', 'Kredit'], jawapan: 'Kredit' },
+  { soalan: 'Liabiliti berkurang dicatat di sebelah...', opsi: ['Debit', 'Kredit'], jawapan: 'Debit' },
+  { soalan: 'Hasil (contoh: Jualan) bertambah dicatat di sebelah...', opsi: ['Debit', 'Kredit'], jawapan: 'Kredit' },
+  { soalan: 'Belanja bertambah dicatat di sebelah...', opsi: ['Debit', 'Kredit'], jawapan: 'Debit' },
+  { soalan: 'Aset berkurang dicatat di sebelah...', opsi: ['Debit', 'Kredit'], jawapan: 'Kredit' },
+  { soalan: 'Akaun Belum Terima (penghutang) tergolong dalam kategori...', opsi: ['Aset', 'Liabiliti'], jawapan: 'Aset' },
+  { soalan: 'Akaun Belum Bayar (pemiutang) tergolong dalam kategori...', opsi: ['Aset', 'Liabiliti'], jawapan: 'Liabiliti' }
+];
+
+var quizContent = document.getElementById('quiz-content');
+var quizHtml = '';
+soalanKuiz.forEach(function(q, i){
+  quizHtml += '<div class="quiz-q" data-qindex="' + i + '"><div class="qnum">Soalan ' + (i+1) + '</div><h4>' + q.soalan + '</h4><div class="opt-grid" id="quiz-opt-' + i + '"></div></div>';
+});
+quizContent.innerHTML = quizHtml;
+
+var quizJawapanUser = new Array(soalanKuiz.length).fill(null);
+soalanKuiz.forEach(function(q, i){
+  var grp = document.getElementById('quiz-opt-' + i);
+  q.opsi.forEach(function(opsi){
+    var d = document.createElement('div');
+    d.className = 'opt';
+    d.innerHTML = '<input type="radio" name="quiz-' + i + '"> <span>' + opsi + '</span>';
+    d.addEventListener('click', function(){
+      grp.querySelectorAll('.opt').forEach(function(o){ o.classList.remove('chosen'); o.querySelector('input').checked = false; });
+      d.classList.add('chosen');
+      d.querySelector('input').checked = true;
+      quizJawapanUser[i] = opsi;
+    });
+    grp.appendChild(d);
+  });
+});
+
+document.getElementById('btn-check-quiz').addEventListener('click', function(){
+  var betulCount = 0;
+  var belumJawab = 0;
+  soalanKuiz.forEach(function(q, i){
+    var grp = document.getElementById('quiz-opt-' + i);
+    if(quizJawapanUser[i] === null){ belumJawab++; }
+    grp.querySelectorAll('.opt').forEach(function(o){
+      var txt = o.querySelector('span').textContent;
+      o.querySelectorAll('input')[0].disabled = true;
+      if(txt === q.jawapan){ o.classList.add('correct'); }
+      else if(o.classList.contains('chosen')){ o.classList.add('wrong'); }
+    });
+    if(quizJawapanUser[i] === q.jawapan){ betulCount++; }
+  });
+
+  var result = document.getElementById('quiz-result');
+  var peratus = Math.round((betulCount/soalanKuiz.length)*100);
+  var mesej = 'Teruskan berlatih. Semak semula bahagian Konsep Asas dan Langkah Demi Langkah, kemudian cuba lagi.';
+  if(peratus >= 80){ mesej = 'Cemerlang! Kefahaman anda tentang peraturan Debit &amp; Kredit sudah kukuh.'; }
+  else if(peratus >= 50){ mesej = 'Bagus, hampir menguasai! Semak soalan yang salah dan cuba fahami sebabnya.'; }
+  result.className = 'feedback ' + (peratus >= 50 ? 'ok' : 'bad') + ' show';
+  result.innerHTML = '<h4>Keputusan: ' + betulCount + ' / ' + soalanKuiz.length + (belumJawab ? ' (' + belumJawab + ' soalan belum dijawab)' : '') + '</h4><p>' + mesej + '</p>';
+
+  document.getElementById('btn-check-quiz').style.display = 'none';
+  document.getElementById('btn-retry-quiz').style.display = 'inline-block';
+});
+
+document.getElementById('btn-retry-quiz').addEventListener('click', function(){
+  quizJawapanUser = new Array(soalanKuiz.length).fill(null);
+  document.querySelectorAll('#quiz-content .opt').forEach(function(o){
+    o.classList.remove('chosen','correct','wrong');
+    var inp = o.querySelector('input');
+    inp.disabled = false;
+    inp.checked = false;
+  });
+  document.getElementById('quiz-result').classList.remove('show');
+  document.getElementById('btn-check-quiz').style.display = 'inline-block';
+  document.getElementById('btn-retry-quiz').style.display = 'none';
+});
+
+/* ================= LATIHAN LANJUTAN: TRANSAKSI SEBULAN ================= */
+var akaunSenarai = [
+  {id:'tunai', nama:'Tunai'},
+  {id:'bank', nama:'Bank'},
+  {id:'modal', nama:'Modal'},
+  {id:'belian', nama:'Belian'},
+  {id:'jualan', nama:'Jualan'},
+  {id:'pulanganBelian', nama:'Pulangan Belian'},
+  {id:'pulanganJualan', nama:'Pulangan Jualan'},
+  {id:'penghutang', nama:'Penghutang - En. Faizal'},
+  {id:'pemiutang', nama:'Pemiutang - Syarikat Maju'},
+  {id:'sewa', nama:'Sewa'},
+  {id:'gaji', nama:'Gaji'}
+];
+
+var transaksiBulanan = [
+  {tarikh:'1/4', teks:'Encik Zaki memulakan perniagaan dengan modal RM15,000 dimasukkan ke dalam akaun bank.', debit:'bank', kredit:'modal', amaun:15000},
+  {tarikh:'3/4', teks:'Jual barang niaga secara tunai RM2,500.', debit:'tunai', kredit:'jualan', amaun:2500},
+  {tarikh:'4/4', teks:'Beli barang niaga secara tunai RM1,000.', debit:'belian', kredit:'tunai', amaun:1000},
+  {tarikh:'5/4', teks:'Beli barang niaga secara kredit daripada Syarikat Maju (pembekal) RM3,000.', debit:'belian', kredit:'pemiutang', amaun:3000},
+  {tarikh:'7/4', teks:'Jual barang niaga secara kredit kepada En. Faizal (pembeli) RM2,500.', debit:'penghutang', kredit:'jualan', amaun:2500},
+  {tarikh:'9/4', teks:'Memulangkan barang niaga bernilai RM300 kepada Syarikat Maju (pulangan belian).', debit:'pemiutang', kredit:'pulanganBelian', amaun:300},
+  {tarikh:'10/4', teks:'En. Faizal memulangkan barang niaga bernilai RM200 (pulangan jualan).', debit:'pulanganJualan', kredit:'penghutang', amaun:200},
+  {tarikh:'14/4', teks:'Membayar sewa kedai RM600 melalui bank (cek).', debit:'sewa', kredit:'bank', amaun:600},
+  {tarikh:'16/4', teks:'Membayar gaji pekerja RM800 secara tunai.', debit:'gaji', kredit:'tunai', amaun:800},
+  {tarikh:'20/4', teks:'Menerima RM2,000 daripada En. Faizal, dimasukkan ke bank.', debit:'bank', kredit:'penghutang', amaun:2000},
+  {tarikh:'22/4', teks:'Membayar RM1,500 kepada Syarikat Maju melalui bank.', debit:'pemiutang', kredit:'bank', amaun:1500},
+  {tarikh:'28/4', teks:'Jual barang niaga secara tunai RM800.', debit:'tunai', kredit:'jualan', amaun:800}
+];
+
+function akaunNama(id){ var a = akaunSenarai.filter(function(x){return x.id===id;})[0]; return a ? a.nama : id; }
+function formatRM(n){ var s = Math.round(n*100)/100; return s.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+function val(id){ var el = document.getElementById(id); return el ? el.value.trim() : ''; }
+function amaunBetul(v, exp){ var n = parseFloat(String(v).replace(/[^0-9.]/g,'')); return !isNaN(n) && Math.abs(n-exp) < 0.01; }
+function tarikhBetul(input, expected){
+  var parts = expected.split('/');
+  var expDay = parseInt(parts[0],10), expMonth = parseInt(parts[1],10);
+  var s = String(input).toLowerCase().trim();
+  var isApr = /apr/.test(s);
+  var nums = s.match(/\d+/g) || [];
+  if(nums.length >= 2){ return parseInt(nums[0],10)===expDay && parseInt(nums[1],10)===expMonth; }
+  if(nums.length === 1 && isApr){ return parseInt(nums[0],10)===expDay; }
+  return false;
+}
+var TARIKH_TUTUP = '30/4';   // tarikh Baki h/b (penutupan akaun untuk bulan April)
+var TARIKH_BUKA = '1/5';     // tarikh Baki b/b (dibawa ke bulan berikutnya)
+
+/* label "Baki h/b" / "Baki b/b" disemak secara longgar (case-insensitive, ruang/simbol diabaikan) */
+function bakiLabelBetul(v, kind){
+  var s = String(v).toLowerCase().replace(/\s+/g,'');
+  if(kind === 'hb'){ return s.indexOf('bakih/b') !== -1 || s.indexOf('bakihb') !== -1; }
+  if(kind === 'bb'){ return s.indexOf('bakib/b') !== -1 || s.indexOf('bakibb') !== -1; }
+  return false;
+}
+
+function getEntriesForAccount(accId){
+  var deb=[], kred=[];
+  transaksiBulanan.forEach(function(txn){
+    if(txn.debit===accId){ deb.push({tarikh:txn.tarikh, butir:akaunNama(txn.kredit), amaun:txn.amaun}); }
+    if(txn.kredit===accId){ kred.push({tarikh:txn.tarikh, butir:akaunNama(txn.debit), amaun:txn.amaun}); }
+  });
+  return {deb:deb, kred:kred};
+}
+function computeAccountTotals(accId){
+  var totalDebit=0, totalKredit=0;
+  transaksiBulanan.forEach(function(txn){
+    if(txn.debit===accId){ totalDebit += txn.amaun; }
+    if(txn.kredit===accId){ totalKredit += txn.amaun; }
+  });
+  var baki = totalDebit - totalKredit;
+  return { totalDebit:totalDebit, totalKredit:totalKredit, bakiSide: baki>=0 ? 'Debit' : 'Kredit', bakiAmaun: Math.abs(baki) };
+}
+/* ---- Turutan akaun: kemunculan pertama (debit dahulu, kredit selepas)
+   digunakan untuk Imbangan Duga sahaja ---- */
+function computeAccountOrder(){
+  var order = [];
+  transaksiBulanan.forEach(function(txn){
+    if(order.indexOf(txn.debit) === -1){ order.push(txn.debit); }
+    if(order.indexOf(txn.kredit) === -1){ order.push(txn.kredit); }
+  });
+  return order;
+}
+var akaunOrder = computeAccountOrder();
+
+function akaunIdDaripadaNama(nama){
+  var a = akaunSenarai.filter(function(x){ return x.nama === nama; })[0];
+  return a ? a.id : null;
+}
+
+/* ---- Skor dikira semula terus daripada DOM (elemen dengan data-ok) supaya
+   penjanaan semula baris Akaun T tidak merosakkan pengiraan skor ---- */
+function recomputeSkor(){
+  var total = 0, correct = 0;
+  document.querySelectorAll('#p5 [data-ok]').forEach(function(el){
+    total++;
+    if(el.dataset.ok === 'true'){ correct++; }
+  });
+  document.getElementById('lat2-skor').textContent = 'Skor: ' + correct + '/' + total;
+}
+
+/* Lekatkan semakan langsung (live) pada satu medan input/select.
+   Betul -> tiada apa-apa dipaparkan. Salah -> notis "Salah" terapung gaya awan
+   dipaparkan TANPA menolak baris-baris lain (tiada perubahan susunan/ketinggian). */
+function showCloudNote(inputEl, ok){
+  var wrap = inputEl.closest('.cloud-wrap') || inputEl.parentElement;
+  var note = wrap.querySelector('.cloud-note');
+  if(ok){
+    inputEl.style.borderColor = '';
+    if(note){ note.remove(); }
+  } else {
+    inputEl.style.borderColor = 'var(--bad)';
+    if(!note){
+      note = document.createElement('div');
+      note.className = 'cloud-note';
+      note.textContent = 'Salah';
+      wrap.appendChild(note);
+    }
+  }
+}
+function attachValidation(inputEl, checkFn){
+  if(!inputEl){ return; }
+  var evtName = (inputEl.tagName === 'SELECT') ? 'change' : 'blur';
+  inputEl.addEventListener(evtName, function(){
+    var ok = checkFn(inputEl.value);
+    inputEl.dataset.ok = ok ? 'true' : 'false';
+    showCloudNote(inputEl, ok);
+    recomputeSkor();
+  });
+}
+
+function optionsHtmlAll(placeholder){
+  return '<option value="">' + (placeholder || '-- Pilih Akaun --') + '</option>' +
+    akaunSenarai.map(function(a){ return '<option value="'+a.nama+'">'+a.nama+'</option>'; }).join('');
+}
+
+/* ---- Senarai transaksi (rujukan) ---- */
+function renderTxnList(){
+  var ol = document.getElementById('lat2-txn-list');
+  ol.innerHTML = transaksiBulanan.map(function(t){
+    return '<li><strong>' + t.tarikh + '</strong> — ' + t.teks + '</li>';
+  }).join('');
+}
+
+/* ---- Akaun T bertindan atas ke bawah, satu halaman ----
+   Setiap akaun dijana automatik dengan: baris transaksi sebenar + baris kosong
+   (padding, supaya Debit & Kredit seragam tingginya) + baris "Baki h/b" pada
+   belah yang lebih kecil + baris "Jumlah" (sejajar kedua-dua belah, digaris
+   atas & bawah) + baris "Baki b/b" pada belah baki sebenar akaun itu. */
+function cloudWrap(innerHtml, extraClass){
+  return '<span class="cloud-wrap' + (extraClass ? ' ' + extraClass : '') + '">' + innerHtml + '</span>';
+}
+function buildAccountRows(accId){
+  var entries = getEntriesForAccount(accId);
+  var totals = computeAccountTotals(accId);
+
+  var debRows = entries.deb.map(function(e, idx){
+    return {kind:'entry', rowId: accId+'-deb-'+idx, tarikh:e.tarikh, butir:e.butir, amaun:e.amaun};
+  });
+  var kredRows = entries.kred.map(function(e, idx){
+    return {kind:'entry', rowId: accId+'-kred-'+idx, tarikh:e.tarikh, butir:e.butir, amaun:e.amaun};
+  });
+
+  if(totals.bakiAmaun > 0){
+    if(totals.bakiSide === 'Debit'){
+      kredRows.push({kind:'hb', rowId: accId+'-kredhb', tarikh: TARIKH_TUTUP, butir:'Baki h/b', amaun: totals.bakiAmaun});
+    } else {
+      debRows.push({kind:'hb', rowId: accId+'-debhb', tarikh: TARIKH_TUTUP, butir:'Baki h/b', amaun: totals.bakiAmaun});
+    }
+  }
+
+  var maxLen = Math.max(debRows.length, kredRows.length);
+  var padI = 0;
+  while(debRows.length < maxLen){ debRows.push({kind:'blank', rowId: accId+'-debblank-'+(padI++)}); }
+  padI = 0;
+  while(kredRows.length < maxLen){ kredRows.push({kind:'blank', rowId: accId+'-kredblank-'+(padI++)}); }
+
+  var grandTotal = totals.bakiAmaun > 0 ? Math.max(totals.totalDebit, totals.totalKredit) : totals.totalDebit;
+  debRows.push({kind:'jumlah', rowId: accId+'-debjum', amaun: grandTotal});
+  kredRows.push({kind:'jumlah', rowId: accId+'-kredjum', amaun: grandTotal});
+
+  if(totals.bakiAmaun > 0){
+    if(totals.bakiSide === 'Debit'){
+      debRows.push({kind:'bb', rowId: accId+'-debbb', tarikh: TARIKH_BUKA, butir:'Baki b/b', amaun: totals.bakiAmaun});
+    } else {
+      kredRows.push({kind:'bb', rowId: accId+'-kredbb', tarikh: TARIKH_BUKA, butir:'Baki b/b', amaun: totals.bakiAmaun});
+    }
+  }
+
+  return {deb:debRows, kred:kredRows, totals:totals};
+}
+function fieldRowHtml(row){
+  if(row.kind === 'blank'){
+    return '<div class="t-row t-row-blank">' +
+      '<span class="w-tarikh"><input type="text" disabled></span>' +
+      '<span class="w-butir"><input type="text" disabled></span>' +
+      '<span class="w-amaun"><input type="text" disabled></span>' +
+      '</div>';
+  }
+  if(row.kind === 'jumlah'){
+    return '<div class="t-row t-row-jumlah">' +
+      '<span class="w-tarikh"></span>' +
+      '<span class="w-butir jumlah-label">JUMLAH</span>' +
+      cloudWrap('<input type="number" class="amaun" id="'+row.rowId+'-amaun" placeholder="RM">', 'w-amaun') +
+      '</div>';
+  }
+  var butirField = (row.kind === 'entry')
+    ? cloudWrap('<select class="butir" id="'+row.rowId+'-butir">' + optionsHtmlAll('Butir') + '</select>', 'w-butir')
+    : cloudWrap('<input type="text" class="butir" id="'+row.rowId+'-butir" placeholder="Butir">', 'w-butir');
+  return '<div class="t-row' + (row.kind !== 'entry' ? ' t-row-baki' : '') + '">' +
+    cloudWrap('<input type="text" class="tarikh" id="'+row.rowId+'-tarikh" placeholder="Tarikh">', 'w-tarikh') +
+    butirField +
+    cloudWrap('<input type="number" class="amaun" id="'+row.rowId+'-amaun" placeholder="RM">', 'w-amaun') +
+    '</div>';
+}
+function attachRowsValidation(rowList){
+  rowList.forEach(function(row){
+    if(row.kind === 'blank'){ return; }
+    if(row.kind === 'jumlah'){
+      attachValidation(document.getElementById(row.rowId+'-amaun'), function(v){ return amaunBetul(v, row.amaun); });
+      return;
+    }
+    attachValidation(document.getElementById(row.rowId+'-tarikh'), function(v){ return tarikhBetul(v, row.tarikh); });
+    if(row.kind === 'entry'){
+      attachValidation(document.getElementById(row.rowId+'-butir'), function(v){ return v === row.butir; });
+    } else {
+      attachValidation(document.getElementById(row.rowId+'-butir'), function(v){ return bakiLabelBetul(v, row.kind); });
+    }
+    attachValidation(document.getElementById(row.rowId+'-amaun'), function(v){ return amaunBetul(v, row.amaun); });
+  });
+}
+
+/* ---- Setiap "slot" kad Akaun T bermula KOSONG (tiada baris).
+   Bila pelajar pilih nama akaun daripada dropdown, baris (tarikh/butir/RM)
+   dijana SECARA AUTOMATIK ikut bilangan transaksi sebenar akaun tersebut.
+   Pemilihan nama TIDAK terus ditanda salah — ia hanya ditanda salah jika
+   nama yang sama dipilih pada lebih daripada satu kad (pertindihan). ---- */
+function renderLedgerAccounts(){
+  var root = document.getElementById('lat2-accounts');
+  var n = akaunSenarai.length;
+  var html = '';
+  for(var i=0;i<n;i++){
+    html += '<div class="card">' +
+      '<div class="t-account">' +
+        '<div class="t-title">Akaun: ' + cloudWrap('<select class="t-title-select" id="acc-title-'+i+'">' + optionsHtmlAll('-- Nama Akaun --') + '</select>') + '</div>' +
+        '<div class="t-body">' +
+          '<div class="t-side deb" id="acc-deb-'+i+'"><span class="side-label">Debit</span><div class="t-side-empty">Pilih akaun dahulu...</div></div>' +
+          '<div class="t-side kred" id="acc-kred-'+i+'"><span class="side-label">Kredit</span><div class="t-side-empty">Pilih akaun dahulu...</div></div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+  root.innerHTML = html;
+
+  for(var j=0;j<n;j++){
+    (function(idx){
+      document.getElementById('acc-title-'+idx).addEventListener('change', function(){
+        onAccountSlotChange(idx);
+      });
+    })(j);
+  }
+}
+
+function clearSlotRows(idx, placeholder){
+  document.getElementById('acc-deb-'+idx).innerHTML = '<span class="side-label">Debit</span>' + (placeholder ? '<div class="t-side-empty">Pilih akaun dahulu...</div>' : '');
+  document.getElementById('acc-kred-'+idx).innerHTML = '<span class="side-label">Kredit</span>' + (placeholder ? '<div class="t-side-empty">Pilih akaun dahulu...</div>' : '');
+}
+
+function onAccountSlotChange(idx){
+  var sel = document.getElementById('acc-title-'+idx);
+  var nama = sel.value;
+  var accId = akaunIdDaripadaNama(nama);
+
+  if(!accId){
+    clearSlotRows(idx, true);
+  } else {
+    clearSlotRows(idx, false);
+    var rows = buildAccountRows(accId);
+    document.getElementById('acc-deb-'+idx).innerHTML = '<span class="side-label">Debit</span>' + rows.deb.map(fieldRowHtml).join('');
+    document.getElementById('acc-kred-'+idx).innerHTML = '<span class="side-label">Kredit</span>' + rows.kred.map(fieldRowHtml).join('');
+    attachRowsValidation(rows.deb);
+    attachRowsValidation(rows.kred);
+  }
+
+  checkDuplicateAssignments();
+}
+
+/* Semak pertindihan: dua kad tak boleh pilih nama akaun yang sama.
+   Medan yang masih kosong tidak dikira dalam skor (belum disentuh). */
+function checkDuplicateAssignments(){
+  var n = akaunSenarai.length;
+  var counts = {};
+  for(var i=0;i<n;i++){
+    var v = document.getElementById('acc-title-'+i).value;
+    if(v){ counts[v] = (counts[v]||0)+1; }
+  }
+  for(var i=0;i<n;i++){
+    var sel = document.getElementById('acc-title-'+i);
+    var v = sel.value;
+    if(v === ''){
+      delete sel.dataset.ok;
+      showCloudNote(sel, true);
+      continue;
+    }
+    var ok = counts[v] === 1;
+    sel.dataset.ok = ok ? 'true' : 'false';
+    showCloudNote(sel, ok);
+  }
+  recomputeSkor();
+}
+
+/* ---- Imbangan Duga (bentuk T: lajur Debit / Kredit) ---- */
+function renderTrialBalance(){
+  attachValidation(document.getElementById('tb-nama-syarikat'), function(v){ return /zaki/i.test(v); });
+  attachValidation(document.getElementById('tb-tarikh'), function(v){ return /30\s*\/?\s*4|30\s*april|april/i.test(v); });
+
+  var wrap = document.getElementById('lat2-tb-table');
+  var rows = akaunOrder.map(function(accId, i){
+    return '<tr>' +
+      '<td>' + cloudWrap('<select class="tb-nama" id="tb-nama-'+i+'">' + optionsHtmlAll('-- Nama Akaun --') + '</select>') + '</td>' +
+      '<td class="num-cell">' + cloudWrap('<input type="number" id="tb-d-'+i+'" placeholder="0">') + '</td>' +
+      '<td class="num-cell">' + cloudWrap('<input type="number" id="tb-k-'+i+'" placeholder="0">') + '</td>' +
+      '</tr>';
+  }).join('');
+  wrap.innerHTML =
+    '<table class="tb-table"><thead><tr><th>Nama Akaun</th><th>Debit (RM)</th><th>Kredit (RM)</th></tr></thead><tbody>' +
+    rows +
+    '<tr class="total-row"><td>JUMLAH</td><td id="tb-total-d">0</td><td id="tb-total-k">0</td></tr>' +
+    '</tbody></table>';
+
+  akaunOrder.forEach(function(accId, i){
+    var acc = akaunSenarai.filter(function(a){ return a.id === accId; })[0];
+    var totals = computeAccountTotals(accId);
+    var namaSel = document.getElementById('tb-nama-'+i);
+    var dInput = document.getElementById('tb-d-'+i);
+    var kInput = document.getElementById('tb-k-'+i);
+
+    attachValidation(namaSel, function(v){ return v === acc.nama; });
+    attachValidation(dInput, function(v){
+      if(totals.bakiSide === 'Debit'){ return amaunBetul(v, totals.bakiAmaun); }
+      return v === '' || parseFloat(v) === 0;
+    });
+    attachValidation(kInput, function(v){
+      if(totals.bakiSide === 'Kredit'){ return amaunBetul(v, totals.bakiAmaun); }
+      return v === '' || parseFloat(v) === 0;
+    });
+    dInput.addEventListener('input', updateTbTotals);
+    kInput.addEventListener('input', updateTbTotals);
+  });
+  updateTbTotals();
+}
+function updateTbTotals(){
+  var totalD = 0, totalK = 0;
+  akaunOrder.forEach(function(accId, i){
+    totalD += parseFloat(document.getElementById('tb-d-'+i).value) || 0;
+    totalK += parseFloat(document.getElementById('tb-k-'+i).value) || 0;
+  });
+  document.getElementById('tb-total-d').textContent = formatRM(totalD);
+  document.getElementById('tb-total-k').textContent = formatRM(totalK);
+}
+
+renderTxnList();
+renderLedgerAccounts();
+renderTrialBalance();
+recomputeSkor();
+</script>
+</body>
+</html>
